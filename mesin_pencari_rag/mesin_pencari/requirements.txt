@@ -1,0 +1,9 @@
+Flask>=3.0
+PySastrawi>=1.2.0        # stemmer Indonesia untuk VSM (opsional)
+numpy>=1.26
+scikit-learn>=1.3        # hanya untuk embedder cadangan LSA
+sentence-transformers>=3.0   # embedding neural (disarankan; unduh model saat pertama jalan)
+pymilvus>=2.5            # klien Milvus
+milvus-lite>=2.4; sys_platform != "win32"   # Milvus Lite (Linux/macOS). Windows: pakai Docker, lihat README_RAG.md
+pypdf>=4.0               # ekstraksi teks PDF di ingest_fulltext.py
+scipy>=1.11              # uji Wilcoxon di evaluate.py (opsional)

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ q }} &ndash; Hasil Pencarian{% endblock %}
+{% block topsearch %}
+<form action="{{ url_for('search') }}" method="get" class="searchbox">
+  <input type="search" name="q" value="{{ q }}" placeholder="Cari..." required>
+  <button type="submit">Cari</button>
+</form>
+{% endblock %}
+{% block content %}
+{% if not q %}
+  <p class="muted">Masukkan kata kunci untuk mulai mencari.</p>
+{% else %}
+<div class="meta">
+  Ditemukan <b>{{ total }}</b> dokumen untuk <b>&ldquo;{{ q }}&rdquo;</b>
+  <span class="muted">({{ info.waktu_ms }} ms)</span>
+</div>
+
+<details class="card query-detail">
+  <summary>Detail pemrosesan kueri &amp; bobot</summary>
+  <p><b>Term kueri setelah pra-proses:</b>
+    {% for t in info.terms %}<code>{{ t }}</code> {% else %}<span class="muted">(kosong, semua kata dibuang sebagai stopword)</span>{% endfor %}
+  </p>
+  {% if info.unknown %}<p class="warn">Term tidak ada di indeks: {% for t in info.unknown %}<code>{{ t }}</code> {% endfor %}</p>{% endif %}
+  {% if info.bobot %}
+  <table>
+    <tr><th>Term</th><th>tf kueri</th><th>df</th><th>idf</th><th>Bobot kueri</th></tr>
+    {% for b in info.bobot %}
+    <tr><td>{{ b.term }}</td><td>{{ b.tf }}</td><td>{{ b.df }}</td><td>{{ "%.4f"|format(b.idf) }}</td><td>{{ "%.4f"|format(b.w) }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+</details>
+
+{% if info.saran %}<p class="note">Mungkin maksud Anda: <a href="{{ url_for('search', q=info.saran) }}"><b>{{ info.saran }}</b></a></p>{% endif %}
+{% if info.zero_idf and total == 0 %}<p class="warn">Kata <b>{{ info.zero_idf|join(', ') }}</b> muncul di setiap dokumen sehingga idf-nya 0 dan tidak membedakan dokumen. Tambahkan kata kunci yang lebih spesifik.</p>{% endif %}
+{% if total == 0 %}
+  <div class="card empty">
+    <h2>Tidak ada dokumen yang cocok</h2>
+    <p class="muted">Coba kata kunci lain, gunakan kata yang lebih umum, atau periksa ejaan.</p>
+  </div>
+{% endif %}
+
+<ol class="results" start="{{ results[0].rank if results else 1 }}">
+  {% for r in results %}
+  <li class="result">
+    <div class="rank">#{{ r.rank }}</div>
+    <div class="body">
+      <h3>{% if r.doc.url %}<a href="{{ r.doc.url }}" target="_blank" rel="noopener noreferrer" title="{{ 'Buka jurnal asli' if r.doc.url_kind == 'langsung' else 'Tautan jurnal tidak ada di CSV: membuka pencarian Google Scholar' }}">{{ r.doc.title }} <span class="ext">&#8599;</span></a>{% else %}<a href="{{ url_for('doc', idx=r.doc.idx, q=q) }}">{{ r.doc.title }}</a>{% endif %}</h3>
+      <div class="sub">
+        <span class="score" title="Cosine similarity">skor {{ "%.4f"|format(r.score) }}</span>
+        <span class="bar"><i style="width: {{ (r.score * 100)|round(0) }}%"></i></span>
+        <span class="muted">ID {{ r.doc.id }}</span>
+        {% if r.doc.url_kind == 'scholar' %}<span class="tag">via Google Scholar</span>{% endif %}
+        {% if r.doc.url %}<a class="detail" href="{{ url_for('doc', idx=r.doc.idx, q=q) }}">Detail</a>{% endif %}
+        {% for v in r.doc.tags %}<span class="tag">{{ v }}</span>{% endfor %}
+      </div>
+      <p class="snippet">{{ r.snippet }}</p>
+      {% if r.explain %}
+      <details class="why"><summary>Mengapa dokumen ini muncul?</summary>
+        <table>
+          <tr><th>Term</th><th>tf dok</th><th>idf</th><th>Bobot dok</th></tr>
+          {% for e in r.explain %}<tr><td>{{ e.term }}</td><td>{{ e.tf }}</td><td>{{ "%.4f"|format(e.idf) }}</td><td>{{ "%.4f"|format(e.w) }}</td></tr>{% endfor %}
+        </table>
+      </details>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+
+{% if pages > 1 %}
+<nav class="pager">
+  {% if page > 1 %}<a href="{{ url_for('search', q=q, page=page-1) }}">&laquo; Sebelumnya</a>{% endif %}
+  {% set lo = [1, page - 3]|max %}{% set hi = [pages, page + 3]|min %}
+  {% for p in range(lo, hi + 1) %}
+    {% if p == page %}<b>{{ p }}</b>{% else %}<a href="{{ url_for('search', q=q, page=p) }}">{{ p }}</a>{% endif %}
+  {% endfor %}
+  {% if page < pages %}<a href="{{ url_for('search', q=q, page=page+1) }}">Berikutnya &raquo;</a>{% endif %}
+</nav>
+{% endif %}
+{% endif %}
+{% endblock %}

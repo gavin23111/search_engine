@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Pra-proses Teks{% endblock %}
+{% block content %}
+<h1>Pipeline Pra-proses Teks</h1>
+<p class="muted">Masukkan teks apa saja untuk melihat hasil tiap tahap. Pipeline yang sama dipakai untuk dokumen dan kueri.</p>
+<form method="post" class="card">
+  <textarea name="text" rows="4" placeholder="Tulis kalimat atau paragraf...">{{ text }}</textarea>
+  <button type="submit" class="btn">Proses</button>
+</form>
+
+<ol class="steps">
+  <li class="card"><h3>1. Teks asli</h3><p>{{ steps.asli }}</p></li>
+  <li class="card"><h3>2. Case folding</h3><p>{{ steps.case_folding }}</p></li>
+  <li class="card"><h3>3. Pembersihan (angka, tanda baca, URL)</h3><p>{{ steps.cleaning }}</p></li>
+  <li class="card"><h3>4. Tokenisasi <small>({{ steps.tokenizing|length }} token)</small></h3>
+    <p>{% for t in steps.tokenizing %}<code>{{ t }}</code> {% endfor %}</p></li>
+  <li class="card"><h3>5. Stopword removal <small>({{ steps.stopword|length }} token tersisa)</small></h3>
+    <p>{% for t in steps.stopword %}<code>{{ t }}</code> {% endfor %}</p>
+    {% if steps.stopword_dibuang %}<p class="muted">Dibuang: {{ steps.stopword_dibuang|join(', ') }}</p>{% endif %}</li>
+  <li class="card"><h3>6. Stemming <small>({{ steps.stemmer }})</small></h3>
+    <p>{% for a, b in steps.stopword|zip(steps.stemming) %}<code>{{ a }}{% if a != b %} &rarr; <b>{{ b }}</b>{% endif %}</code> {% endfor %}</p></li>
+</ol>
+{% endblock %}

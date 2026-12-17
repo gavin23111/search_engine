@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Mesin Pencari VSM &ndash; Beranda{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Cari<span>VSM</span></h1>
+  <p class="tagline">Mesin pencari dokumen dengan Vector Space Model &amp; pembobotan TF-IDF</p>
+  <form action="{{ url_for('search') }}" method="get" class="searchbox big">
+    <input type="search" name="q" placeholder="Ketik kata kunci pencarian..." autofocus required>
+    <button type="submit">Cari</button>
+  </form>
+  <div class="chips">
+    <span>Coba:</span>
+    {% for c in contoh %}<a href="{{ url_for('search', q=c) }}">{{ c }}</a>{% endfor %}
+  </div>
+</section>
+
+<section class="grid stats">
+  <div class="card stat"><b>{{ "{:,}".format(stats.jumlah_dokumen).replace(",", ".") }}</b><span>Dokumen terindeks</span></div>
+  <div class="card stat"><b>{{ "{:,}".format(stats.jumlah_term).replace(",", ".") }}</b><span>Term unik (vocabulary)</span></div>
+  <div class="card stat"><b>{{ "{:,}".format(stats.total_token).replace(",", ".") }}</b><span>Total token</span></div>
+  <div class="card stat"><b>{{ stats.waktu_indeks }} dtk</b><span>Waktu indeksasi{% if stats.dari_cache %} (cache){% endif %}</span></div>
+</section>
+
+<section class="grid two">
+  <div class="card">
+    <h2>Cara kerja</h2>
+    <ol class="flow">
+      <li><b>Pra-proses</b> case folding, pembersihan, tokenisasi, stopword removal, stemming</li>
+      <li><b>Indeksasi</b> inverted index: term &rarr; dokumen + bobot</li>
+      <li><b>Pembobotan</b> <code>w = (1 + log&#8321;&#8320; tf) &times; log&#8321;&#8320;(N/df)</code></li>
+      <li><b>Perangkingan</b> cosine similarity kueri vs dokumen</li>
+    </ol>
+    <p class="muted">Bahasa terdeteksi: {{ stats.bahasa }}, stemmer: {{ stats.stemmer }}. Kolom dataset terbaca:
+      judul = <code>{{ columns.title or '-' }}</code>, isi = <code>{{ columns.content }}</code>{% if columns.keywords %}, kata kunci = <code>{{ columns.keywords }}</code>{% endif %}.
+      {% if columns.url %}<br>Tautan jurnal dari kolom <code>{{ columns.url }}</code>: <b>{{ stats.jumlah_url }}</b> dari {{ stats.jumlah_dokumen }} dokumen punya tautan langsung{% if stats.jumlah_url < stats.jumlah_dokumen %}; sisanya ({{ stats.jumlah_dokumen - stats.jumlah_url }}) membuka pencarian Google Scholar{% endif %}.
+      {% else %}<br><b>Tidak ada kolom URL/Link/DOI</b> di CSV, jadi judul tidak membuka jurnal asli.{% endif %}</p>
+  </div>
+  <div class="card">
+    <h2>Term paling sering muncul (df)</h2>
+    <div class="chips wrap">
+      {% for t, n in top_terms %}<a href="{{ url_for('search', q=t) }}">{{ t }} <small>{{ n }}</small></a>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

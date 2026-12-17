@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ d.title }}{% endblock %}
+{% block content %}
+<article class="card doc">
+  <p><a href="{{ url_for('search', q=q) if q else url_for('index') }}">&laquo; Kembali{% if q %} ke hasil &ldquo;{{ q }}&rdquo;{% endif %}</a></p>
+  <h1>{{ d.title }}</h1>
+  {% if d.url %}<p><a class="btn" href="{{ d.url }}" target="_blank" rel="noopener noreferrer">{{ 'Buka jurnal asli' if d.url_kind == 'langsung' else 'Cari judul di Google Scholar' }} &#8599;</a></p>{% if d.url_kind == 'scholar' %}<p class="muted">CSV tidak memuat tautan untuk jurnal ini, jadi tombol di atas membuka pencarian judulnya.</p>{% endif %}{% endif %}
+  <div class="sub"><span class="muted">ID {{ d.id }}</span>{% for v in d.tags %}<span class="tag">{{ v }}</span>{% endfor %}</div>
+  {% for k, v in d.extra.items() %}<p class="metaline"><b>{{ k }}</b> &middot; {{ v }}</p>{% endfor %}
+  <div class="fulltext">{{ body }}</div>
+  {% if explain %}
+  <h2>Bobot TF-IDF term kueri pada dokumen ini</h2>
+  <table>
+    <tr><th>Term</th><th>tf</th><th>idf</th><th>Bobot</th></tr>
+    {% for e in explain %}<tr><td>{{ e.term }}</td><td>{{ e.tf }}</td><td>{{ "%.4f"|format(e.idf) }}</td><td>{{ "%.4f"|format(e.w) }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+</article>
+{% endblock %}
